@@ -175,8 +175,7 @@ Images/                                    the three dashboard pages
 Every value published here is anonymised. Provider and merchant names are replaced by
 labels, customer and transaction identifiers by consistent surrogates, dates shifted by
 a constant, and amounts scaled by a single multiplier chosen so that ratios, trends and
-rankings survive the transformation. Transaction counts are unchanged. The multiplier
-is not published and the original figures are withheld under NDA.
+rankings survive the transformation. Transaction counts are unchanged. The multiplier is not written down anywhere in this repository and the original figures are withheld under NDA; because a single constant is used, the published amounts remain a reversible transformation of the originals for anyone who works out that constant.
 
 None of the method or the findings depends on the transformation: every ratio, share
 and comparison in the write-up holds in the original data as well.
