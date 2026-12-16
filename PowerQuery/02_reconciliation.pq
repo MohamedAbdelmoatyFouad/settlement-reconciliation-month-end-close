@@ -65,7 +65,7 @@ in
 shared recon_final = let
     Source = Table.NestedJoin(recon_txn_va, {"Billing_Gateway_Trx_ID"}, gateway_feed, {"Gateway_Trx_ID"}, "gateway_feed", JoinKind.LeftOuter),
     #"Expanded gateway_feed" = Table.ExpandTableColumn(Source, "gateway_feed", {"Total_Amount"}, {"gateway_feed.Total_Amount"}),
-    #"Added Custom" = Table.AddColumn(#"Expanded gateway_feed", "gateway_status", each if [entry_count] > 1 and Number.Abs([net_fee_amt]) < 0.01 then "CANCELLED" else if [gateway_feed.Total_Amount] is null then "GATEWAY_MISSING" else "GATEWAY_MATCHED")
+    #"Added Custom" = Table.AddColumn(#"Expanded gateway_feed", "gateway_status", each if [net_fee_amt] < 0 or ([entry_count] > 1 and Number.Abs([net_fee_amt]) < 0.01) then "CANCELLED" else if [gateway_feed.Total_Amount] is null then "GATEWAY_MISSING" else "GATEWAY_MATCHED")
 in
     #"Added Custom";
 
