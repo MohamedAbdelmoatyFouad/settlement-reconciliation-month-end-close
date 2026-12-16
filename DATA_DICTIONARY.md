@@ -8,7 +8,7 @@ throughout the report and the dashboard.
 |---|---|---|
 | `01_Row_Data/billing_ledger.csv` | 3,927 | one billing journal entry |
 | `01_Row_Data/gateway_feed.csv` | 2,498 | one gateway order |
-| `01_Row_Data/marketplace.csv` | 37,307 | one marketplace activity ID |
+| `01_Row_Data/marketplace.csv` | 38,773 | one marketplace attempt, 37,307 activity IDs after dedupe |
 | `01_Row_Data/vendor_a.csv` | 2,613 | one vendor_a settlement line |
 | `01_Row_Data/vendor_b.csv` | 673 | one vendor_b order |
 | `01_Row_Data/output_transactions.csv` | 3,419 | one billing transaction |
@@ -88,15 +88,15 @@ cutoff difference in the report counts 26 transactions rather than 27.
 
 ## marketplace.csv
 
-The marketplace, one row per activity ID, 37,307 rows. Published at the grain the model
-uses: the attempt-level export is deduplicated to one row per activity ID before
-anything is compared, and this is the deduplicated result. The report's row count of
-38,773 describes the attempt-level export.
+The raw attempt-level marketplace export: 38,773 rows and 24 columns, one row per attempt. The model deduplicates it to one row per `Market_Activity_ID` before anything is compared, which gives the 37,307 activity IDs the report works with. The other 22 columns are the export's own fields (promo codes, bank transaction ids, item prices, cash-on-delivery flags); the model does not read them and none of them moves a figure.
 
 | Column | Type | Description |
 |---|---|---|
-| `Market_Activity_ID` | text | Surrogate marketplace activity identifier. Unique across the 37,307 rows. |
-| `mkt_sub_order_total` | decimal | Order value on the marketplace side, the maximum across the attempts for that activity. Blank on 1 row. |
+| `Market_Activity_ID` | text | Surrogate marketplace activity identifier. Repeats across attempts; 37,307 distinct values. |
+| `Sub_Order_Total` | decimal | Order value on the marketplace side. The model takes the maximum across the attempts for that activity and calls it `mkt_sub_order_total`. Blank on 1 row. |
+| `Order_Shipping_Amt` | decimal | Delivery charge on the order. This is what the 297 amount differences equal. |
+| `BNPL_Amt` | decimal | The BNPL amount, populated on BNPL orders only. Comparing billing's `Total_Amount` against this column removes all 297 amount differences. |
+| `Eshop_Activity_Status_Desc` | text | Order status on the marketplace side. |
 
 ## vendor_a.csv
 
