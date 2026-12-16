@@ -38,10 +38,7 @@ problem. The exceptions list fills with noise before a real one is visible.
 are billed with no record in the marketplace at all. That is 1.1% of billed value, and
 it is the only status that nothing on our side explains.
 
-**The amount differences are not a broken rule.** 297 transactions carry 6,393,729.98
-of difference, but the net difference is 17,964, or 0.28% of billed value. Individual
-differences in both directions, not a systematic error, which is why each one is a
-specific question about a specific transaction rather than a calculation to fix.
+**The amount differences are one rule, not 297 problems.** 297 transactions carry 6,393,729.98, but the difference itself is only 17,964.01, which is 0.028% of billed value, and every one runs the same way: billing sits below the marketplace. 294 of the 297 equal the delivery charge on that order to within one piaster. Billing records the goods; the marketplace's `Sub_Order_Total` adds delivery. That is a definition, not a settlement failure, and comparing billing's `Total_Amount` against the marketplace's own `BNPL_Amt` removes all 297. The three that differ by more than delivery are the ones to open.
 
 **One relationship carries the book, and the exceptions with it.** BNPL-01 is
 51,525,544 of the 63,617,250.96, and it holds 229 of the 297 amount differences and 77
