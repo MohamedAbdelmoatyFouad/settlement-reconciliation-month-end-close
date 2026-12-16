@@ -72,7 +72,7 @@ in
 shared mkt_dedup = let
     Source = Csv.Document(File.Contents("01_Row_Data\marketplace.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
     #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
-    #"Grouped Rows" = Table.Group(#"Promoted Headers", {"Market_Activity_ID"}, {{"mkt_sub_order_total", each List.Max([mkt_sub_order_total]), type number}})
+    #"Grouped Rows" = Table.Group(#"Promoted Headers", {"Market_Activity_ID"}, {{"mkt_sub_order_total", each List.Max([Sub_Order_Total]), type number}})
 in
     #"Grouped Rows";
 
