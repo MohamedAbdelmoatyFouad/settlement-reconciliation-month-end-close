@@ -21,7 +21,7 @@ shared marketplace = let
     // no-op on it. The step stays because it is where the attempt-level export
     // was deduplicated when the model was built, and that is the grain the rest
     // of the chain expects.
-    #"Grouped Rows" = Table.Group(#"Promoted Headers", {"Market_Activity_ID"}, {{"mkt_sub_order_total", each List.Max([mkt_sub_order_total]), type number}})
+    #"Grouped Rows" = Table.Group(#"Promoted Headers", {"Market_Activity_ID"}, {{"mkt_sub_order_total", each List.Max([Sub_Order_Total]), type number}})
 in
     #"Grouped Rows";
 
