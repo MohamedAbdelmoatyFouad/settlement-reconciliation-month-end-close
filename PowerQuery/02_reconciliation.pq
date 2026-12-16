@@ -49,7 +49,7 @@ in
 shared #"recon_billing-txn-marketplace" = let
     Source = Table.NestedJoin(billing_txn, {"billing_txn"}, marketplace, {"Market_Activity_ID"}, "marketplace", JoinKind.LeftOuter),
     #"Expanded marketplace" = Table.ExpandTableColumn(Source, "marketplace", {"Market_Activity_ID", "mkt_sub_order_total"}, {"marketplace.Market_Activity_ID", "marketplace.mkt_sub_order_total"}),
-    #"Added Custom" = Table.AddColumn(#"Expanded marketplace", "status", each if [entry_count] > 1 and Number.Abs([net_fee_amt]) < 0.01 then "CANCELLED" else if [marketplace.mkt_sub_order_total] is null then "MISSING" else if Number.Abs([net_total_amt] - [marketplace.mkt_sub_order_total]) < 0.01 then "MATCHED" else "AMOUNT_DIFF")
+    #"Added Custom" = Table.AddColumn(#"Expanded marketplace", "status", each if [net_fee_amt] < 0 or ([entry_count] > 1 and Number.Abs([net_fee_amt]) < 0.01) then "CANCELLED" else if [marketplace.mkt_sub_order_total] is null then "MISSING" else if Number.Abs([net_total_amt] - [marketplace.mkt_sub_order_total]) < 0.01 then "MATCHED" else "AMOUNT_DIFF")
 in
     #"Added Custom";
 
