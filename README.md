@@ -12,7 +12,7 @@ settle, for the right amount, at the provider that owes it?**
 | Transactions in the close | **3,419** |
 | Billed value reconciled | **63,617,250.96** |
 | Matched to the piaster | **2,480 transactions · 73.3% of value** |
-| Open exceptions | **443 · 7,092,637.37 in billed value** |
+| Open exceptions | **385 · 6,592,530.68 in billed value** |
 
 **Full write-up:** [Settlement_Reconciliation_Case_Study.pdf](Settlement_Reconciliation_Case_Study.pdf)
 **Live dashboard:** [The three pages on Tableau Public](https://public.tableau.com/app/profile/mohamed.abdelmoaty4791/viz/SettlementReconciliationMonth-endclose/Month-endclose)
@@ -22,33 +22,35 @@ settle, for the right amount, at the provider that owes it?**
 ## What the data says
 
 **The close ties, to the piaster.** The four statuses add back to the billed total
-exactly: 46,609,863.57 matched, 9,914,750.02 cancelled, 6,393,729.98 at a different
-amount, 698,907.39 missing. No row is lost, no row counted twice, and no value falls
+exactly: 46,609,863.57 matched, 10,414,856.71 cancelled, 6,393,729.98 at a different
+amount, 198,800.70 missing. No row is lost, no row counted twice, and no value falls
 outside a status. That check is what makes the rest of the work usable. A
 reconciliation whose own arithmetic does not tie cannot be trusted to say what is
 missing, because a gap in the arithmetic and a gap in the data look identical.
 
-**Cancellations are the largest source of noise, and they are not exceptions.** 496
-transactions worth 9,914,750.02 are cancelled on both sides, with a reversing entry in
-billing that nets the transaction to zero. Read at journal-entry grain, the same close
-reports 558 reversal lines and every one of them is a cancelled sale being read as a
-problem. The exceptions list fills with noise before a real one is visible.
+**Cancellations are the largest source of noise, and they are not exceptions.** 554
+transactions worth 10,414,856.71 are cancelled on both sides, with a reversing entry in
+billing. In 496 of them the reversal cancels the charge exactly and the transaction nets
+to zero; the other 58 carry the reversal alone. Read at journal-entry grain, the same
+close reports 558 reversal lines across 554 transactions, and every one of them is a
+cancelled sale being read as a problem. The exceptions list fills with noise before a
+real one is visible.
 
-**The exposure worth chasing is small and named.** 146 transactions worth 698,907.39
-are billed with no record in the marketplace at all. That is 1.1% of billed value, and
+**The exposure worth chasing is small and named.** 88 transactions worth 198,800.70
+are billed with no record in the marketplace at all. That is 0.3% of billed value, and
 it is the only status that nothing on our side explains.
 
 **The amount differences are one rule, not 297 problems.** 297 transactions carry 6,393,729.98, but the difference itself is only 17,964.01, which is 0.028% of billed value, and every one runs the same way: billing sits below the marketplace. 294 of the 297 equal the delivery charge on that order to within one piaster. Billing records the goods; the marketplace's `Sub_Order_Total` adds delivery. That is a definition, not a settlement failure, and comparing billing's `Total_Amount` against the marketplace's own `BNPL_Amt` removes all 297. The three that differ by more than delivery are the ones to open.
 
 **One relationship carries the book, and the exceptions with it.** BNPL-01 is
-51,525,544 of the 63,617,250.96, and it holds 229 of the 297 amount differences and 77
-of the 146 missing. The exceptions are not spread across the business; they belong to
+51,525,544 of the 63,617,250.96, and it holds 229 of the 297 amount differences and 62
+of the 88 missing. The exceptions are not spread across the business; they belong to
 one provider and a small number of its transactions, which is what makes them
 workable.
 
-**vendor_a settles correctly, and its own file is the evidence.** Of 2,247 in-scope
-transactions at BNPL-01, 2,165 match, which is 96.4%. The 82 exceptions are 55 with no
-billing amount to compare against, 17 with no settlement in their file, and 10 amount
+**vendor_a settles correctly, and its own file is the evidence.** Of 2,232 in-scope
+transactions at BNPL-01, 2,165 match, which is 97.0%. The 67 exceptions are 55 with no
+billing amount to compare against, 2 with no settlement in their file, and 10 amount
 differences worth 2.54 in total. Ten transactions differing by 2.54 is rounding, not a
 settlement problem, and it is the clearest sign in the whole project that this provider
 is settling as it should.
@@ -82,12 +84,12 @@ data that made the obvious approach return a wrong answer.
 
 | Decision | Why it was needed | What it prevents |
 |---|---|---|
-| Group billing to transaction grain, not entry grain | the journal posts a cancellation as a second entry with a negative fee, so 3,927 entries are 3,419 transactions | every cancelled sale counted twice, and 496 cancellations read as exceptions |
+| Group billing to transaction grain, not entry grain | the journal posts a cancellation as a second entry with a negative fee, so 3,927 entries are 3,419 transactions | every cancelled sale counted twice, and 554 cancellations read as exceptions |
 | Compare `Total_Amount`, not `Fee_Amount` | `Fee_Amount` is 10% of the value at BNPL-06 and the full value at BNPL-01, BNPL-02 and BNPL-04 | a commission compared against a transaction value, producing differences that are definitions rather than failures |
 | Deduplicate the marketplace to one row per payment attempt | it is written per attempt, not per order: 1,466 extra rows in this cycle, retries rather than errors | retried payments counted more than once, inflating the total on exactly the orders that were retried |
 | Aggregate `net_total_amt` with Max, not Sum | the reversing entry carries the same positive `Total_Amount` as the original, so the pair nets to zero on fee and doubles on value | a transaction worth 4,257.40 read as 8,514.80, worst at the providers that cancel most |
-| Treat the gateway feed as a feed, not as a reconciliation party | 461 delivered orders drop out of it by design, which is the feed working as intended | 648 exceptions that are not exceptions |
-| Scope vendor_a to BNPL-01 | the file covers one provider, so a transaction at any other provider is absent because it is not theirs to settle | 676 out-of-scope transactions sitting in the same list as 17 genuine problems |
+| Treat the gateway feed as a feed, not as a reconciliation party | 461 delivered orders drop out of it by design, which is the feed working as intended | 590 exceptions that are not exceptions |
+| Scope vendor_a to BNPL-01 | the file covers one provider, so a transaction at any other provider is absent because it is not theirs to settle | 633 out-of-scope transactions sitting in the same list as 2 genuine problems |
 | Ignore the source `Match_Status` column | it is an internal comparison made before export, so it already carries someone else's answer to the question being asked | the reconciliation replaced by a column, inheriting whatever assumptions made that column wrong |
 
 ## The three pages
@@ -95,7 +97,7 @@ data that made the obvious approach return a wrong answer.
 | Page | Question it answers |
 |---|---|
 | [Month-end close](https://public.tableau.com/app/profile/mohamed.abdelmoaty4791/viz/SettlementReconciliationMonth-endclose/Month-endclose) | How big is the close, and how much of it matches? |
-| [Exceptions](https://public.tableau.com/app/profile/mohamed.abdelmoaty4791/viz/SettlementReconciliationMonth-endclose/Exceptions) | Where are the 443, and whose are they? |
+| [Exceptions](https://public.tableau.com/app/profile/mohamed.abdelmoaty4791/viz/SettlementReconciliationMonth-endclose/Exceptions) | Where are the 385, and whose are they? |
 | [vendor_b](https://public.tableau.com/app/profile/mohamed.abdelmoaty4791/viz/SettlementReconciliationMonth-endclose/Vendor_B) | Why can one source only be compared on totals? |
 
 Each link opens that page on Tableau Public; the same three pages are saved in `Images/`.
@@ -146,7 +148,7 @@ the piaster. Once in the other direction, from the gateway: 26 transactions wort
 209,277.02 passed through the gateway and never reached billing, all with reference
 numbers above the last one in billing, which is a cutoff difference between the two
 extracts rather than a settlement failure. The gateway feed read the usual way reports
-648 exceptions that are not exceptions, which is why it is not treated as a
+590 exceptions that are not exceptions, which is why it is not treated as a
 reconciliation party.
 
 ## Repository
@@ -189,7 +191,7 @@ row per activity ID.
 1. Get vendor_b a key, either an order ID on the billing side or a settlement reference
  on theirs. Until one exists, 11,089,748.15 of order value can be measured but not
  explained line by line.
-2. Take the 443 named exceptions to operations, one line at a time. The reconciliation
+2. Take the 385 named exceptions to operations, one line at a time. The reconciliation
  now says which transactions to look at and what each one is worth, which is what that
  conversation needs in order to start. Guessing the cause from the totals would be
  invention.

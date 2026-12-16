@@ -36,7 +36,7 @@ The billing journal, 3,927 entries. One row per accounting entry, not per transa
 |---|---|---|
 | `Account_Num` | text | Surrogate account identifier, `ACCT-00001` onwards. 17 accounts. |
 | `Billing_Start_Date` | number | Excel serial date. |
-| `Fee_Amount` | decimal | The fee posted on the entry. Negative on the reversing entry of a cancellation: 558 entries. |
+| `Fee_Amount` | decimal | The fee posted on the entry. Negative on the reversing entry of a cancellation: 558 entries across 554 transactions. |
 | `Billing_Gateway_Trx_ID` | text | Surrogate for the gateway reference the journal carries for the transaction, `PTX-0000001` onwards. 3,419 distinct across the 3,927 entries: this is the transaction key. |
 | `Provider` | text | `BNPL-01` to `BNPL-09`. |
 | `Valid_From_Date` | number | Excel serial date. |
@@ -157,7 +157,7 @@ rather than a defect in the export.
 | `Billing_Gateway_Trx_ID` | text | Surrogate for the gateway reference the billing journal carries for the transaction, `PTX-0000001` onwards. Unique across the 3,419 rows. |
 | `Provider` | text | `BNPL-01` to `BNPL-09`. `BNPL-01` is vendor_a's provider. `BNPL-02` is the provider vendor_b bills through. |
 | `entry_count` | integer | Journal entries behind the transaction. 1 for a normal sale, 2 when a cancellation is posted as a reversing entry (503 rows), 3 or 4 on one row each. 2,914 rows carry a single entry. |
-| `net_total_amt` | decimal | Transaction value at transaction grain: the maximum `Total_Amount` across the entries, never the sum. Null on 89 rows where billing holds no amount (81 of them `MISSING`, 8 `CANCELLED`). |
+| `net_total_amt` | decimal | Transaction value at transaction grain: the maximum `Total_Amount` across the entries, never the sum. Null on 89 rows where billing holds no amount (75 of them `MISSING`, 14 `CANCELLED`). |
 | `status` | text | `MATCHED`, `CANCELLED`, `AMOUNT_DIFF` or `MISSING`. Exactly one per row, and the four add back to the billed total. |
 | `va_status` | text | Outcome against the vendor_a file. `VA_MATCHED`, `VA_MISSING`, `VA_NO_BILLING_AMOUNT`, `VA_AMOUNT_DIFF`, `OUT_OF_SCOPE` (another provider, so absent from the file by definition) or `CANCELLED`. |
 | `gateway_status` | text | Whether the transaction appears in the gateway feed: `GATEWAY_MATCHED`, `GATEWAY_MISSING` or `CANCELLED`. Not an exception list, see section 4.5 of the report. |
@@ -166,7 +166,7 @@ rather than a defect in the export.
 
 | Status | Rule |
 |---|---|
-| `CANCELLED` | more than one journal entry and the fees net to zero (`abs(sum(Fee_Amount)) < 0.01`) |
+| `CANCELLED` | the fees net negative, or more than one journal entry and the fees net to zero (`sum(Fee_Amount) < 0` or `abs(sum(Fee_Amount)) < 0.01`) |
 | `MISSING` | no marketplace row for the transaction's activity ID |
 | `MATCHED` | marketplace value within 0.01 of the transaction value |
 | `AMOUNT_DIFF` | present on both sides, at a different amount |
@@ -176,9 +176,9 @@ rather than a defect in the export.
 | `status` | Rows | `net_total_amt` |
 |---|---|---|
 | `MATCHED` | 2,480 | 46,609,863.57 |
-| `CANCELLED` | 496 | 9,914,750.02 |
+| `CANCELLED` | 554 | 10,414,856.71 |
 | `AMOUNT_DIFF` | 297 | 6,393,729.98 |
-| `MISSING` | 146 | 698,907.39 |
+| `MISSING` | 88 | 198,800.70 |
 | **Total** | **3,419** | **63,617,250.96** |
 
 The total is the billed value in the report, to the piaster.
@@ -186,19 +186,19 @@ The total is the billed value in the report, to the piaster.
 | `va_status` | Rows |
 |---|---|
 | `VA_MATCHED` | 2,165 |
-| `OUT_OF_SCOPE` | 676 |
-| `CANCELLED` | 496 |
+| `OUT_OF_SCOPE` | 633 |
+| `CANCELLED` | 554 |
 | `VA_NO_BILLING_AMOUNT` | 55 |
-| `VA_MISSING` | 17 |
+| `VA_MISSING` | 2 |
 | `VA_AMOUNT_DIFF` | 10 |
 
 | `gateway_status` | Rows |
 |---|---|
 | `GATEWAY_MATCHED` | 2,275 |
-| `GATEWAY_MISSING` | 648 |
-| `CANCELLED` | 496 |
+| `GATEWAY_MISSING` | 590 |
+| `CANCELLED` | 554 |
 
-The 648 `GATEWAY_MISSING` rows are delivered orders that left the feed by design: 461
+The 590 `GATEWAY_MISSING` rows are delivered orders that left the feed by design: 455
 of them are `DELIVERED` in the billing journal. They are not settlement exceptions,
 which is why the gateway feed is not used as a completeness test.
 
