@@ -58,7 +58,7 @@ in
 shared recon_txn_va = let
     Source = Table.NestedJoin(#"recon_billing-txn-marketplace", {"Billing_Gateway_Trx_ID"}, vendor_a, {"Gateway_Trx_ID"}, "vendor_a", JoinKind.LeftOuter),
     #"Expanded vendor_a" = Table.ExpandTableColumn(Source, "vendor_a", {"GL_Status", "Financed_Amount", "Net_Amount"}, {"vendor_a.GL_Status", "vendor_a.Financed_Amount", "vendor_a.Net_Amount"}),
-    #"Added Custom" = Table.AddColumn(#"Expanded vendor_a", "va_status", each if [entry_count] > 1 and Number.Abs([net_fee_amt]) < 0.01 then "CANCELLED" else if [Provider] is null or [Provider] <> "BNPL-01" then "OUT_OF_SCOPE" else if [vendor_a.Financed_Amount] is null then "VA_MISSING" else if [net_total_amt] is null then "VA_NO_BILLING_AMOUNT" else if Number.Abs([net_total_amt] - [vendor_a.Financed_Amount]) < 0.01 then "VA_MATCHED" else "VA_AMOUNT_DIFF")
+    #"Added Custom" = Table.AddColumn(#"Expanded vendor_a", "va_status", each if [net_fee_amt] < 0 or ([entry_count] > 1 and Number.Abs([net_fee_amt]) < 0.01) then "CANCELLED" else if [Provider] is null or [Provider] <> "BNPL-01" then "OUT_OF_SCOPE" else if [vendor_a.Financed_Amount] is null then "VA_MISSING" else if [net_total_amt] is null then "VA_NO_BILLING_AMOUNT" else if Number.Abs([net_total_amt] - [vendor_a.Financed_Amount]) < 0.01 then "VA_MATCHED" else "VA_AMOUNT_DIFF")
 in
     #"Added Custom";
 
