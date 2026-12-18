@@ -45,12 +45,13 @@ have no recorded billed amount.
 
 **The amount differences are one rule, not 297 problems.** All 297 have billing
 below the marketplace total; the gap itself totals 17,964.01, which is 0.028% of
-billed value. For 294 of them the gap is within one piaster of the delivery
-charge on that order (262 match exactly). Billing records the goods; the
-marketplace's `Sub_Order_Total` adds delivery. The remaining three gaps total
-580.92. Comparing billing's `Total_Amount` against the marketplace's own
-`BNPL_Amt` brings all 297 within tolerance, which supports reviewing the
-definition first rather than assuming a settlement failure.
+billed value. On 294 of them the gap is exactly the marketplace's own order total
+minus its goods subtotal, which is the delivery the marketplace adds, and on 262
+of those it also equals that order's `Order_Shipping_Amt` exactly. Billing records
+the goods; the marketplace's `Sub_Order_Total` adds delivery. The other three gaps
+are not the delivery and total 580.92. Comparing billing's `Total_Amount` against
+the marketplace's own `BNPL_Amt` brings all 297 within one piaster, which supports
+reviewing the definition first rather than assuming a settlement failure.
 
 **One relationship carries the book, and the exceptions with it.** BNPL-01
 accounts for 51,525,543.98 of billed value, 229 of the 297 amount differences
