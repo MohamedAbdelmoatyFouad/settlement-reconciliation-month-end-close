@@ -20,6 +20,10 @@ shared billing_txn = let
 in
     #"Grouped Rows";
 
+// recon_billing_gateway, recon_billing_marketplace and recon_all_sources are
+// legacy entry-level diagnostics kept for reference. They work on the journal
+// entry grain, not the transaction grain, so they are not inputs to the two
+// loaded outputs and must not be read as the settlement test.
 shared recon_billing_gateway = let
     Source = Table.NestedJoin(billing_ledger, {"Gateway_Trx_ID"}, gateway_feed, {"Gateway_Trx_ID"}, "gateway_feed", JoinKind.LeftOuter),
     #"Expanded gateway_feed" = Table.ExpandTableColumn(Source, "gateway_feed", {"Gateway_Trx_ID", "Total_Amount", "Payment_Status"}, {"gateway_feed.Gateway_Trx_ID", "gateway_feed.Total_Amount", "gateway_feed.Payment_Status"}),
@@ -49,7 +53,7 @@ in
 shared #"recon_billing-txn-marketplace" = let
     Source = Table.NestedJoin(billing_txn, {"billing_txn"}, marketplace, {"Market_Activity_ID"}, "marketplace", JoinKind.LeftOuter),
     #"Expanded marketplace" = Table.ExpandTableColumn(Source, "marketplace", {"Market_Activity_ID", "mkt_sub_order_total"}, {"marketplace.Market_Activity_ID", "marketplace.mkt_sub_order_total"}),
-    #"Added Custom" = Table.AddColumn(#"Expanded marketplace", "status", each if [net_fee_amt] < 0 or ([entry_count] > 1 and Number.Abs([net_fee_amt]) < 0.01) then "CANCELLED" else if [marketplace.mkt_sub_order_total] is null then "MISSING" else if Number.Abs([net_total_amt] - [marketplace.mkt_sub_order_total]) < 0.01 then "MATCHED" else "AMOUNT_DIFF")
+    #"Added Custom" = Table.AddColumn(#"Expanded marketplace", "status", each if [net_fee_amt] < 0 or ([entry_count] > 1 and Number.Abs([net_fee_amt]) < 0.01) then "CANCELLED" else if [marketplace.mkt_sub_order_total] is null then "MISSING" else if [net_total_amt] is number and Number.Abs([net_total_amt] - [marketplace.mkt_sub_order_total]) < 0.01 then "MATCHED" else "AMOUNT_DIFF")
 in
     #"Added Custom";
 
@@ -69,15 +73,18 @@ shared recon_final = let
 in
     #"Added Custom";
 
-shared mkt_dedup = let
-    Source = Csv.Document(File.Contents("01_Row_Data\marketplace.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
-    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
-    #"Grouped Rows" = Table.Group(#"Promoted Headers", {"Market_Activity_ID"}, {{"mkt_sub_order_total", each List.Max([Sub_Order_Total]), type number}})
-in
-    #"Grouped Rows";
+// mkt_dedup is the same query as marketplace in 01_staging.pq: the file is
+// attempt-level and the group there is what produces one row per activity ID.
+shared mkt_dedup = marketplace;
 
+// The reverse check: gateway transactions that never reached billing. The
+// malformed last line of the export has no activity ID and is excluded first,
+// otherwise it joins on a blank key and the count is wrong.
 shared gateway_only = let
-    Source = Table.NestedJoin(gateway_feed, {"Market_Activity_ID"}, billing_ledger, {"Market_Activity_ID"}, "billing_ledger", JoinKind.LeftAnti)
+    CleanGateway = Table.SelectRows(gateway_feed,
+        each [Market_Activity_ID] is text and [Gateway_Trx_ID] is text),
+    Source = Table.NestedJoin(CleanGateway, {"Market_Activity_ID"},
+        billing_ledger, {"Market_Activity_ID"}, "billing_ledger", JoinKind.LeftAnti)
 in
     Source;
 
@@ -101,6 +108,7 @@ in
 
 shared output_vendor_b = let
     Source = vendor_b,
-    #"Changed Type" = Table.TransformColumnTypes(Source,{{"order_placed_date", type date}})
+    #"Changed Type" = Table.TransformColumnTypes(Source,
+        {{"order_placed_date", type date}}, "en-US")
 in
     #"Changed Type";
